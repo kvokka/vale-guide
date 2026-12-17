@@ -1,0 +1,8 @@
+extends: existence
+message: "If '%s' lists every consumer, describe the contract and point readers to a search or index."
+level: suggestion
+scope: heading
+ignorecase: true
+nonword: true
+tokens:
+  - '^(?:used by|(?:all )?consumers|dependent projects):?$'

@@ -1,0 +1,7 @@
+extends: existence
+message: "Remove YAML front matter from README.md and AGENTS.md."
+level: warning
+scope: raw
+nonword: true
+tokens:
+  - '\A---[ \t]*\r?\n(?=[A-Za-z_][\w-]*:(?:[ \t]|\r?\n)(?:[^\n]*\n)*?---[ \t]*(?:\r?\n|$))'
