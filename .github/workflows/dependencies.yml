@@ -1,0 +1,48 @@
+name: Update dependencies
+
+on:
+  schedule:
+    - cron: '23 3 * * 1'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/dependencies.yml
+      - renovate.json
+      - .vale.ini
+      - mise.toml
+
+permissions: {}
+
+jobs:
+  validate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: &renovate docker://ghcr.io/renovatebot/renovate:45.44.5
+        with:
+          args: renovate-config-validator --strict --no-global renovate.json
+
+  update:
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency: renovate
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: *renovate
+        with:
+          args: renovate
+        env:
+          RENOVATE_TOKEN: ${{ github.token }}
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+          RENOVATE_ONBOARDING: 'false'
+          RENOVATE_USERNAME: 'github-actions[bot]'
+          RENOVATE_GIT_AUTHOR: 'github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>'

@@ -42,3 +42,18 @@ in a temporary project. To repeat a run, pass the printed seed to
 
 Publish the tested archive from the tagged commit. Include the digest in
 the release notes so projects can pin the download.
+
+## Dependency updates
+
+Each Monday, [Renovate](renovate.json) checks the style packages in
+`.vale.ini` and the tools in `mise.toml`. For each style update it opens
+a pull request with the new release address and the matching archive digest.
+[Dependabot](.github/dependabot.yml) checks GitHub Actions weekly.
+
+To run Renovate between scheduled checks, select **Update dependencies**
+in GitHub Actions and run it on the default branch. The [workflow](.github/workflows/dependencies.yml)
+uses the repository token. In the repository settings, open **Actions** >
+**General** > **Workflow permissions**. Enable
+`Allow GitHub Actions to create and approve pull requests`.
+Approve the test run if GitHub requests it. Review the package tests before
+merging. Projects receive the new styles when they adopt the next Guide release.
