@@ -45,8 +45,10 @@ the release notes so projects can pin the download.
 
 ## Dependency updates
 
-The [Renovate GitHub App](https://github.com/apps/renovate) proposes updates
-on Mondays for Vale styles, tools in `mise.toml`, and GitHub Actions.
+The [Renovate GitHub App](https://github.com/apps/renovate) tracks Vale styles,
+tools in `mise.toml`, and GitHub Actions. It can create and update branches
+each day from 00:00 to 03:00 Coordinated Universal Time (UTC).
+The app controls how often it runs.
 The [configuration](renovate.json) pairs each style release with the
 digest of its ZIP archive. Review the package tests before merging.
 Projects receive updated styles when they adopt the next Guide release.

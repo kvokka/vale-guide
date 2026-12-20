@@ -1,7 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "enabledManagers": ["custom.regex", "mise", "github-actions"],
-  "schedule": ["* * * * 1"],
+  "schedule": ["* 0-2 * * *"],
+  "updateNotScheduled": false,
   "customManagers": [
     {
       "customType": "regex",
