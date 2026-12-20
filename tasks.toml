@@ -1,0 +1,3 @@
+[check]
+description = "Build Guide.zip and test it in a clean Vale project"
+run = "python3 -B test_guide.py"

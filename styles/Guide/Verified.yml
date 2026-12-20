@@ -1,0 +1,5 @@
+extends: script
+message: 'Below the title, record when the steps worked. Use Verified `YYYY-MM-DDThh:mm:ssZ` on version `1.2.3`. For an unversioned build, replace version and its value with commit and the full hash in backticks.'
+level: warning
+scope: raw
+script: verified.tengo
