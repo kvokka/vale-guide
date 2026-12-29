@@ -40,8 +40,10 @@ Run `mise install` and `mise run check`. The [build](package.py) writes
 in a temporary project. To repeat a run, pass the printed seed to
 `mise run check`.
 
-Publish the tested archive from the tagged commit. Include the digest in
-the release notes so projects can pin the download.
+To release, merge the pull request `chore(main): release` that the
+[shared workflow](https://github.com/kvokka/gh-workflows#releases) keeps open. Only the owner decides on that merge.
+The workflow tests that commit and publishes its `Guide.zip`. GitHub shows the `sha256` digest
+next to the file on the release page.
 
 ## Dependency updates
 
