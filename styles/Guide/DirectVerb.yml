@@ -1,0 +1,11 @@
+extends: existence
+message: "Replace '%s' with the verb of the action itself, as in 'limits' for 'is used to limit'."
+level: suggestion
+ignorecase: true
+tokens:
+  - '(?:(?:is|are)(?: also)?|can(?: also)? be) used to'
+  - '(?:is|are) (?:designed to|responsible for|capable of)'
+  - '(?:allows?|enables?) (?:you|users?|the user|developers) to'
+  - 'it(?:''s| is) (?:possible to|recommended (?:to|that))'
+  - 'we recommend (?:to|that|using)'
+  - '(?:perform|carry out|conduct)(?:s|ed|ing)? an? \w+(?:tion|sion|ment|ysis|check|review|update|backup|test)'

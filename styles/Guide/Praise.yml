@@ -1,0 +1,42 @@
+extends: ai-tells.OverusedVocabulary
+message: "Cut '%s' or replace it with the fact or figure behind it."
+level: suggestion
+tokens-:
+  # These also have an exact technical sense, as in "dynamic library" or "significant digits".
+  - actionable
+  - beacon
+  - beacons
+  - dynamic
+  - dynamically
+  - elevate
+  - elevates
+  - elevating
+  - evolving
+  - foundational
+  - granular
+  - granularity
+  - notable
+  - scalable
+  - scalability
+  - significant
+  - underscores
+  # Other enabled rules report the longer phrases with these words.
+  - crucial
+  - indelible
+  - underscoring
+  - unspoken
+  - vibrant
+tokens+:
+  - (?:blazing(?:ly)?|lightning)[- ]fast
+  - (?:considerably|dramatically|markedly|substantially|vastly)
+  - crucial(?! (?:to|that)\b)
+  - cutting[- ]edge
+  - effortless(?:ly)?
+  - game[- ]chang(?:er|ing)
+  - intricate
+  - multifaceted
+  - powerful (?:engine|feature|framework|mechanism|platform|solution|system|tool|way)s?
+  - (?<!\b(?:[Ee]nsuring|[Mm]arking) a )(?:pivotal|seamless)
+  - (?:instrumental|key) role
+  - transformative
+  - unlock(?:s|ed|ing)? (?:new|the (?:full )?(?:potential|power|value))

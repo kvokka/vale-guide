@@ -1,0 +1,4 @@
+extends: Prompts.Vague
+# Guide.Praise reports this word.
+tokens-:
+  - robust

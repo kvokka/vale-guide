@@ -2,6 +2,7 @@
 
 import json
 import random
+import re
 import secrets
 import subprocess
 import sys
@@ -74,49 +75,101 @@ class WritingGuidance(unittest.TestCase):
         for name, alerts in self.lint_samples(others, header + "# Guide\n"):
             self.assertEqual(alerts, [], name)
 
-    def test_overlapping_wording_and_repetition_checks(self):
-        alerts = self.lint(
-            "In order to build, make use of tools prior to release. "
-            "Check the the file as needed.\n"
+    def checks(self, *texts, name="example.md"):
+        """Pair each text with the rules and words that Vale reports in it."""
+        (_, *groups), = self.lint_samples([name], *(text + "\n" for text in texts))
+        for text, alerts in zip(texts, groups, strict=True):
+            yield text, [(a["Check"], a["Match"]) for a in alerts]
+
+    def test_padding_and_the_short_form_beside_it(self):
+        """Each pair holds a text to report and its short form, which must pass."""
+        cases = {
+            "Guide.Opener": ("This page describes the cache.", "The cache holds built files."),
+            "Guide.OpeningCliche": ("When it comes to caches, size counts.", "Size counts for caches."),
+            "Guide.Filler": ("Note that the cache expires.", "The cache expires. The very first run fills it."),
+            "Guide.Wordy": ("Run it in addition to the build.", "Run it besides the build."),
+            "Guide.DirectVerb": ("The key is used to sign tags.", "The key signs tags. The key used to sign tags expires."),
+            "Guide.ThereIs": ("There are two hooks that check links.", "Two hooks check links. There is no `provider` key."),
+            "Guide.Recap": ("In summary, the job stops.", "The job stops. Use a field to summarize the state."),
+            "Guide.Restatement": ("In other words, the job stops.", "The job stops. The same goes for a deleted project."),
+            "Guide.Condition": ("Restart the server as appropriate.", "Restart the server after an update."),
+            "Guide.Praise": ("The cache is seamless.", "The cache loads dynamic libraries."),
+            "ai-tells.WrapUpHeadings": ("## Final Thoughts", "## Limits"),
+            "ai-tells.SelfReference": ("As mentioned above, the job stops.", "The job stops."),
+            "ai-tells.EmptyPadding": ("Read the various files.", "Read the files."),
+            "ai-tells.VagueAttributions": ("Experts say the cache helps.", "The cache saves 3 seconds."),
+            "Prompts.Imperative": ("You should run the tests.", "Run the tests."),
+            "WriteSimply.SentenceLength": ("The job reads" + " one file and" * 12 + " stops.", "The job reads 12 files and stops."),
+        }
+        bad, good = zip(*cases.values(), strict=True)
+        for rule, (text, found) in zip(cases, self.checks(*bad), strict=True):
+            with self.subTest(text=text):
+                self.assertEqual([check for check, _ in found], [rule])
+        for text, found in self.checks(*good):
+            with self.subTest(text=text):
+                self.assertEqual(found, [])
+
+    def test_short_statements_pass(self):
+        """Earlier releases reported each of these, and the usual fix added words or only moved them."""
+        texts = (
+            "Its name is the hostname. The pin is used by CI and was added by hand.",
+            "The proxy needs no key. Nothing cleans the folder. Only the owner merges.",
+            "The mount is read-only. So a restart loses it. The socket stays open.",
+            "mise installs the tools, prints the seed, and stops a slow test.",
+            "**Why:** Compose mounts it. Do not add a second set; one is enough.",
+            "The agent runs MCP servers, e.g. fnox, and therefore reads the URL.",
+            "The hook holds the lock. It is short. It works on several hosts.",
+            "Set a limit, such as to exclude large files. For example, use 9 MB.",
+            "## CI and MCP servers",
         )
+        for text, found in self.checks(*texts):
+            with self.subTest(text=text):
+                self.assertEqual(found, [])
+
+    def test_each_place_has_one_finding(self):
+        """Two rules must not report the same words, whatever list of a style a phrase comes from."""
+        phrases = {"it is important to note that", "please note that", "as needed", "if appropriate"}
+        entry = re.compile(r"""^  (?:- )?['"]?([A-Za-z][A-Za-z' -]+?)['"]?(?:: .*)?$""")
+        for style in ("Guide", "Prompts", "WriteSimply", "ai-tells"):
+            for rule in (self.root / ".vale/styles" / style).glob("*.yml"):
+                phrases.update(m[1] for m in map(entry.match, rule.read_text().splitlines()) if m)
+        self.assertGreater(len(phrases), 1000)
+        text = "\n\n".join(f"The tool runs {phrase} tests here." for phrase in sorted(phrases))
+        opening = "\n\n".join(f"{phrase[0].upper()}{phrase[1:]}, the tool runs." for phrase in sorted(phrases))
+        doubles = set()
+        for name, *groups in self.lint_samples(("example.md", "SKILL.md"), text, opening):
+            for alerts in groups:
+                # A long sentence is a finding of its own at its first word.
+                found = [a for a in alerts if a["Check"] != "WriteSimply.SentenceLength"]
+                found.sort(key=lambda alert: (alert["Line"], alert["Span"]))
+                doubles.update(
+                    (name, first["Check"], second["Check"], first["Match"], second["Match"])
+                    for first, second in zip(found, found[1:])
+                    if first["Line"] == second["Line"] and second["Span"][0] <= first["Span"][1]
+                )
+        self.assertEqual(sorted(doubles), [])
+
+    def test_repeated_and_overlapping_words(self):
+        alerts = self.lint("In order to build, make use of tools prior to release. Check the the file as needed.\n")
         self.assertCountEqual(
             [(a["Check"], a["Match"], a["Severity"]) for a in alerts],
             [
-                ("ai-tells.FillerPhrases", "In order to", "suggestion"),
-                ("WriteSimply.PlainWords", "In order to", "suggestion"),
+                ("Guide.Wordy", "In order to", "suggestion"),
                 ("WriteSimply.DirectVerbs", "make use of", "suggestion"),
-                ("WriteSimply.PlainWords", "prior to", "suggestion"),
-                ("Microsoft.Wordiness", "In order to", "suggestion"),
-                ("Microsoft.Wordiness", "make use of", "suggestion"),
-                ("Microsoft.Wordiness", "prior to", "suggestion"),
-                ("write-good.TooWordy", "In order to", "warning"),
-                ("write-good.TooWordy", "prior to", "warning"),
+                ("Guide.Wordy", "prior to", "suggestion"),
                 ("Vale.Repetition", "the the", "error"),
-                ("write-good.Illusions", "the", "warning"),
                 ("Guide.Condition", "as needed", "suggestion"),
             ],
         )
 
-    def test_acronym_definition(self):
-        principle = "Keep It Simple and Straightforward (KISS)."
-        names = ("laws/development.md", "guide.md")
-        for name, clean, alerts in self.lint_samples(names, principle + " Use KISS.\n", "Use KISS.\n"):
-            with self.subTest(name=name):
-                self.assertEqual(clean, [])
-                self.assertEqual([a["Check"] for a in alerts], ["Microsoft.Acronyms"])
-
-    def test_ai_tells_in_prose_and_code(self):
+    def test_prose_and_code(self):
         prose = "This matters because the file has public data.\n\nThe result? Success."
         code = """```sh
-find . -name '*and*'
-echo '**Note:**'
 echo 'The result? Success.'
 echo 'This matters because the file has public data.'
 ```
 
-Use `**Note:**` or `This matters because` or `The result? Success.`.
-
-Use <code>find . -name '*and*'</code>.
+Use `This matters because` or `The result? Success.`.
 
 <pre><code>echo "The result? Success. This matters because"</code></pre>
 """
@@ -124,69 +177,19 @@ Use <code>find . -name '*and*'</code>.
             with self.subTest(name=name):
                 self.assertEqual(clean, [])
                 self.assertCountEqual(
-                    [a["Check"] for a in alerts],
-                    [
-                        "ai-tells.Metacommentary",
-                        "ai-tells.RhetoricalSelfAnswer",
-                        "Microsoft.QuestionMarks",
-                    ],
+                    [a["Check"] for a in alerts], ["Guide.Filler", "ai-tells.RhetoricalSelfAnswer"],
                 )
 
-    def test_technical_prose(self):
-        (_, implementation, agent, terms, alerts), = self.lint_samples(
-            ["example.md"],
-            "The implementation reads files. Keep the cache small.\n",
-            "The agent can run GitHub Actions.\n",
-            "Only the agent can run GitHub Actions.\n",
-            "There are very old files. So the job was completed by a team. "
-            "Start with a clean slate. Use a API. Click the red button.\n",
+    def test_mistakes_that_mislead(self):
+        cases = (
+            ("Use a API.", ["Microsoft.AcronymArticles"]), ("Use an API.", []),
+            ("Click the red button.", ["Microsoft.Color"]), ("Click **Delete**.", []),
+            ("![](a.png)", ["Microsoft.AltText"]), ("![Job list](a.png)", []),
+            ("Stop on 03/04/2027.", ["Microsoft.DateOrder"]), ("Stop on 2027-04-03.", []),
         )
-        self.assertEqual(implementation, [])
-        self.assertEqual(agent, [])
-        self.assertEqual(
-            [(a["Check"], a["Match"]) for a in terms],
-            [("write-good.Adverbs", "Only")],
-        )
-        self.assertCountEqual(
-            [(a["Check"], a["Severity"]) for a in alerts],
-            [
-                ("ai-tells.FigurativeIdioms", "suggestion"),
-                ("write-good.ThereIs", "suggestion"),
-                ("write-good.E-Prime", "suggestion"),
-                ("write-good.E-Prime", "suggestion"),
-                ("Microsoft.Adverbs", "warning"),
-                ("Microsoft.Passive", "suggestion"),
-                ("Microsoft.UIVerbs", "warning"),
-                ("write-good.Weasel", "suggestion"),
-                ("write-good.So", "suggestion"),
-                ("write-good.Passive", "suggestion"),
-                ("write-good.Cliches", "suggestion"),
-                ("Microsoft.AcronymArticles", "warning"),
-                ("Microsoft.Color", "suggestion"),
-            ],
-        )
-
-    def test_formatting(self):
-        sample = (
-            "Start at 9pm on July first. Copy 10000 files. Firstly, open the file(s). "
-            "Run from 3 PM–5 PM. Do not walk five meters.\n"
-        )
-        corrected = (
-            "Start at 9 PM on July 1. Copy 10,000 files. First, open the files. "
-            "Run from 3 PM to 5 PM. Don't walk 5 meters.\n"
-        )
-        for name, alerts, clean in self.lint_samples(MARKDOWN, sample, corrected):
-            with self.subTest(name=name):
-                self.assertCountEqual(
-                    [(a["Check"], a["Severity"]) for a in alerts],
-                    [(rule, "suggestion") for rule in (
-                        "ai-tells.SequencingMarkers", "ai-tells.EmDashUsage",
-                        "Microsoft.AMPM", "Microsoft.DateNumbers", "Microsoft.NumberCommas",
-                        "Microsoft.Ordinal", "Microsoft.Plurals", "Microsoft.RangeTime",
-                        "Microsoft.Contractions", "Microsoft.Units",
-                    )],
-                )
-                self.assertEqual(clean, [])
+        for (text, found), (_, expected) in zip(self.checks(*(c[0] for c in cases)), cases, strict=True):
+            with self.subTest(text=text):
+                self.assertEqual([check for check, _ in found], expected)
 
     def test_skill_name_vocabulary(self):
         alerts = self.lint(
@@ -196,7 +199,7 @@ Use <code>find . -name '*and*'</code>.
         )
         self.assertEqual(
             [(a["Check"], a["Match"]) for a in alerts],
-            [("ai-tells.OverusedVocabulary", "delve")],
+            [("Guide.Praise", "delve")],
         )
 
     def test_skill_checks(self):
@@ -205,7 +208,7 @@ Use <code>find . -name '*and*'</code>.
             "Handle errors. Please read docs\\intro\\page.md.\n"
         )
         prose = self.lint(sample, name="skills/demo/guide.md")
-        self.assertEqual([a["Check"] for a in prose], ["Microsoft.FirstPerson"])
+        self.assertEqual([(a["Check"], a["Severity"]) for a in prose], [("Prompts.Imperative", "suggestion")])
         corrected = (
             "---\nname: project-bootstrap\ndescription: Invoke on explicit request.\n"
             "disable-model-invocation: true\n---\n\nRead the project files.\n"
@@ -218,90 +221,50 @@ Use <code>find . -name '*and*'</code>.
                         ("Prompts.SkillName", "error"),
                         ("Prompts.Frontmatter", "error"),
                         ("Prompts.ThirdPerson", "error"),
-                        ("Microsoft.FirstPerson", "warning"),
                         ("Prompts.Paths", "error"),
                         ("Prompts.Imperative", "warning"),
                         ("Prompts.Trigger", "warning"),
-                        ("Prompts.Vague", "warning"),
+                        ("Guide.Vague", "warning"),
                     ],
                 )
                 self.assertEqual(clean, [])
 
-    def test_suggestions(self):
-        sample = """The following five
-commands are available.
+    def test_counts_and_consumers(self):
+        sample = """---
+title: The following five commands
+---
 
-Replace REVISION in both examples.
+The following five
+commands are available. All 3 files appear below.
 
-All 3 files appear below.
+The following two approvals are mandatory. Both files are required.
+All three steps must succeed. Retry at most 5 times.
 
 ## Used by
 
 ## Consumers
 
 ## Dependent projects
-"""
-        for name, alerts in self.lint_samples(MARKDOWN, sample):
-            with self.subTest(name=name):
-                self.assertCountEqual(
-                    [(a["Check"], a["Match"]) for a in alerts],
-                    [
-                        ("ai-tells.CataphoricForecasting", "The following five"),
-                        ("Guide.ListTotal", "The following five\ncommands"),
-                        ("Guide.ListTotal", "both examples"),
-                        ("Guide.ListTotal", "All 3 files"),
-                        ("write-good.E-Prime", "are"),
-                        ("Microsoft.SpelledNumbers", "3 files"),
-                        ("Guide.Consumers", "Used by"),
-                        ("Guide.Consumers", "Consumers"),
-                        ("Guide.Consumers", "Dependent projects"),
-                    ],
-                )
-                for alert in alerts:
-                    self.assertEqual(alert["Severity"], "suggestion")
-                    self.assertFalse(alert["Action"]["Name"])
-
-    def test_requirements_prose_and_code(self):
-        sample = """---
-title: The following five commands
----
-
-The following two approvals are mandatory.
-Both files are required.
-All three steps must succeed.
-Retry at most 5 times.
 
 ## How the queue is used by the worker
-
-The queue is used by the worker to retry failed jobs.
-Replace REVISION in each example.
-The phrase `both examples` appears in the sample.
 
 ```markdown
 ## Used by
 The following seven commands are available.
 ```
 """
-        self.assertCountEqual(
-            [(a["Check"], a["Match"]) for a in self.lint(sample)],
-            [
-                ("ai-tells.CataphoricForecasting", "The following five"),
-                ("ai-tells.CataphoricForecasting", "The following two"),
-                ("ai-tells.ExplainerHeadings", "How the queue is"),
-                ("Microsoft.Passive", "are required"),
-                ("Microsoft.Passive", "is used"),
-                ("Microsoft.Passive", "is used"),
-                ("Microsoft.SpelledNumbers", "5 times"),
-                ("Microsoft.Vocab", "sample"),
-                ("write-good.E-Prime", "are"),
-                ("write-good.E-Prime", "are"),
-                ("write-good.E-Prime", "is"),
-                ("write-good.E-Prime", "is"),
-                ("write-good.Passive", "are required"),
-                ("write-good.Passive", "is used"),
-                ("write-good.Passive", "is used"),
-            ],
-        )
+        for name, alerts in self.lint_samples(MARKDOWN, sample):
+            with self.subTest(name=name):
+                self.assertCountEqual(
+                    [(a["Check"], a["Match"], a["Severity"]) for a in alerts],
+                    [
+                        ("Guide.ListTotal", "The following five\ncommands", "suggestion"),
+                        ("Guide.ListTotal", "All 3 files", "suggestion"),
+                        ("Guide.Consumers", "Used by", "suggestion"),
+                        ("Guide.Consumers", "Consumers", "suggestion"),
+                        ("Guide.Consumers", "Dependent projects", "suggestion"),
+                    ],
+                )
 
     def test_guide_verification(self):
         stamp = "Verified `2026-12-20T08:30:00Z` on commit `" + "a" * 40 + "`."

@@ -1,0 +1,18 @@
+extends: existence
+message: "Cut '%s' and start with what the reader needs."
+level: suggestion
+scope: sentence
+ignorecase: true
+tokens:
+  - |-
+    (?x)
+    \bthis\s+(?:page|document|section|guide|article|chapter|tutorial|readme|file)\s+
+    (?:
+      (?:describe|explain|cover|outline|discusse|introduce|summarize)s
+      |walks\s+(?:you\s+)?through
+      |shows\s+(?:you\s+)?how
+      |is\s+intended\s+to
+      |(?:provides|gives|contains)\s+(?:an?\s+)?(?:\w+\s+)?
+       (?:overview|introduction|guidance|information|details|descriptions?|explanations?|summary)
+    )\b
+  - in this (?:page|document|section|guide|article|chapter|tutorial),? (?:we|you|I)(?:'ll| will)?\b

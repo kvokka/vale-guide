@@ -1,0 +1,7 @@
+extends: ai-tells.OpeningCliches
+message: "Cut '%s' and start with the point."
+level: suggestion
+# Guide.Praise and ai-tells.PromotionalPuffery report the second half of these.
+tokens-:
+  - As we delve into
+  - As technology continues to evolve
