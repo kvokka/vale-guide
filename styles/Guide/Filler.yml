@@ -1,0 +1,27 @@
+extends: existence
+message: "Cut '%s'. The sentence says the same without it."
+level: suggestion
+scope: sentence
+ignorecase: true
+nonword: true
+tokens:
+  # Prompts.Imperative reports "it is important to" at the start of a sentence.
+  - '(?<!^)\bit(?:''s| is) (?:important|essential|crucial) to (?:note|understand|remember|mention|emphasize) that\b'
+  - '\bit(?:''s| is) (?:critical|necessary) to (?:note|understand|remember|mention|emphasize) that\b'
+  - '\bit(?:''s| is) worth (?:noting|mentioning|remembering|pointing out) that\b'
+  - '\bit (?:should|must) be (?:noted|mentioned|emphasized) that\b'
+  - '\bit goes without saying(?: that)?\b'
+  - '\b(?:needless to say|as a matter of fact|generally speaking|broadly speaking)\b'
+  - '^(?:note|keep in mind|bear in mind|be aware)(?: that\b|,)'
+  - '^(?:moreover|furthermore|additionally|in addition|importantly|notably|interestingly|essentially|in essence|at its core),'
+  - '^(?:that being said|that said|with that said|having said that|all things considered),'
+  - '^this (?:(?:distinction|difference|detail) )?(?:matters|is important) because\b'
+  - '^the (?:key|point|idea|insight|important thing) here is(?: that)?\b'
+  - '\b(?:to be (?:perfectly |completely )?honest|in all honesty|quite honestly|quite frankly)\b'
+  - '^(?:honestly|frankly),'
+  - '\bin the process of(?= \w+ing\b)'
+  # "The very first" and "that very file" point at one exact thing.
+  - '(?<!\b(?:[Tt]he|[Tt]his|[Tt]hat|[Ii]ts) )\bvery\b(?! (?:first|last|same)\b)'
+  # Guide.Restatement reports "simply put".
+  - '(?<!\b[Pp]ut (?:it (?:more )?)?)\bsimply\b(?! put\b)'
+  - '\b(?:really|extremely|incredibly|truly|totally|definitely|basically|obviously)\b'

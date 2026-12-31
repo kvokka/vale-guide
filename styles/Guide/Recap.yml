@@ -1,0 +1,11 @@
+extends: ai-tells.ConclusionMarkers
+message: "Cut '%s' and the recap it opens."
+level: suggestion
+# "A field to summarize the state" and "on the whole job" state a fact.
+tokens-:
+  - On the whole
+  - To conclude
+  - To sum up
+  - To summarize
+tokens+:
+  - '^(?:on the whole|to conclude|to sum up|to summarize)(?=,)'

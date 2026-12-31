@@ -1,8 +1,9 @@
 # Shared writing checks
 
 [Guide](styles/Guide/) checks wording, headings, list counts, and Markdown front matter.
+The owner set its aim: text passes on the point briefly and exactly. It isn't literary writing.
 The [package configuration](.vale.ini) selects checks for prose, source comments,
-and agent skills. It pins the styles it uses, including ai-tells.
+and agent skills, and pins the styles they come from.
 
 ## Project setup
 
@@ -31,6 +32,22 @@ Verified `2026-04-23T15:30:00Z` on version `2.4.1`.
 For an unversioned build, use `on commit` followed by the full lowercase hash
 in backticks. General advice and abstract recipes can omit the record.
 Vale checks the format. Verify the outcome yourself.
+
+## Judge a rule
+
+Run a new rule on real documents and fix what it reports. Keep it if the usual fix does one of these:
+
+- Cuts words or swaps them for a shorter equivalent.
+- Replaces a vague instruction or praise with a condition, fact, or figure.
+- Repairs something that misleads a reader or breaks a tool, such as invalid front matter.
+
+Drop it if the fix adds words, only moves them, or often hits exact technical terms.
+Leave to reviewers what depends on meaning.
+
+Two rules must not report the same words. To take part of a list from another style, extend its rule in
+[Guide](styles/Guide/), as [Guide.Praise](styles/Guide/Praise.yml) does, and leave the original off.
+Name each rule from ai-tells, Microsoft, and Prompts in the configuration.
+Add a text it reports and a short form that passes to the [tests](test_guide.py).
 
 ## Change a check
 

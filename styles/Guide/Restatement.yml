@@ -1,0 +1,10 @@
+extends: ai-tells.RestatementMarkers
+message: "Cut '%s' and keep the clearer of the two versions."
+level: suggestion
+# "The same goes for X" adds a second case in few words. Text can stay "in plain English".
+tokens-:
+  - In plain English
+  - To clarify
+  - the same (?:holds(?! true)|applies|goes|is true|is the case)
+tokens+:
+  - '^to clarify(?=,)'

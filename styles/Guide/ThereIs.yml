@@ -1,0 +1,9 @@
+extends: existence
+message: "Start with the subject and cut the frame: '%s'."
+level: suggestion
+scope: sentence
+ignorecase: true
+nonword: true
+tokens:
+  # "There is no such key" and "There are two modes" already state the point.
+  - ^there (?:is|are) (?!no\b|not\b)[^.;:,]{1,50}? (?:that|which|who)\b

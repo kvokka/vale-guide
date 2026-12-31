@@ -1,0 +1,63 @@
+extends: WriteSimply.PlainWords
+# "CPU utilization" is a measured value.
+swap-:
+  - utilization
+swap+:
+  # Connectors
+  (?<!\b(?:works?|performs?|just) )as well as: and
+  in addition to: besides
+  for this reason: so
+  'the reason(?: for this)? is that': because
+  (?:given|in light of|owing to|because of|based on|by virtue of) the fact that: because
+  as a result of: because of
+  (?:despite|in spite of|notwithstanding) the fact that: although
+  in spite of(?! the fact): despite
+  in cases? where: if
+  in the absence of: without
+  in lieu of: instead of
+  in the case of: for
+  (?:with regards?|in regards?) to: about
+  by (?:means|virtue) of(?! the fact): by
+  in accordance with: following
+  (?:in conjunction with|with the help of): with
+  (?:so as|as a means|in an effort) to: to
+  with (?:the aim|the goal|a view) (?:of|to): to
+  for the purposes of: for
+  the (?:way|manner) in which: how
+  the reason why: why
+  # Quantities
+  all of(?= (?:the|these|those|its|their|your)\b): all
+  a number of(?! \d): several
+  a (?:small|limited) number of: a few
+  a handful of: a few
+  (?:a (?:wide |broad |large )?variety|a (?:wide|broad) range|a multitude|an abundance) of: many
+  (?:numerous|countless|innumerable)(?! (?:experts|studies)): many
+  the majority of: most
+  in excess of: more than
+  each and every: every
+  any and all: all
+  first and foremost: first
+  # Time and place
+  (?:during|in) the course of: during
+  for the duration of: during
+  at the present time: now
+  at all times: always
+  in most cases: usually
+  in some cases: sometimes
+  in many cases: often
+  until such time as: until
+  in the near future: soon
+  in a timely manner: promptly
+  in (?:close )?proximity to: near
+  in the vicinity of: near
+  outside of: outside
+  # Verbs
+  take into account: consider
+  takes into account: considers
+  has the (?:capacity|potential) to: can
+  serves as(?= (?:an?|the)\b): is
+  served as(?= (?:an?|the)\b): was
+  leverage: use
+  leverages: uses
+  leveraged: used
+  leveraging: using
